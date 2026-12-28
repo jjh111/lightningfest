@@ -22,8 +22,18 @@
     font-family: 'JetBrains Mono', monospace;
     overflow: hidden;
   }
-  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-  video { display: none; }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 3; }
+  #cam { display: none; }
+  #ambient, #strike {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; pointer-events: none;
+  }
+  #ambient { z-index: 1; }
+  #strike {
+    z-index: 2; opacity: 0; transition: opacity .12s ease-in;
+    /* the flash comes from the real footage clip itself */
+  }
+  #strike.on { opacity: 1; transition: opacity .06s ease-out; }
 
   /* intro overlay */
   #intro {
@@ -114,19 +124,20 @@
 <body>
 <canvas id="stage"></canvas>
 <video id="cam" playsinline muted></video>
-<video id="footage" playsinline muted loop preload="auto">
-  <source src="assets/storm.webm" type="video/webm">
-  <source src="assets/storm.mp4" type="video/mp4">
+<video id="ambient" playsinline muted loop preload="auto">
+  <source src="assets/ambient.webm" type="video/webm">
+  <source src="assets/ambient.mp4" type="video/mp4">
 </video>
+<video id="strike" playsinline muted preload="auto"></video>
 
 <div id="intro">
   <h1>Lightning<em>Fest</em></h1>
   <div class="sub">an interactive storm of your own making</div>
   <div class="rule"></div>
   <div class="how">
-    Stand back so the camera can see you. <b>Move</b> — the rain and wind rise with you.
-    <b>Reach up</b> — the sky answers where your hands are.<br>
-    After the 2016 Kinect installation by John Hanacek &amp; Nathan Danskey — rebuilt for the web.
+    Stand back so the camera can see you. <b>Move</b> — the rain swells and the storm wakes.
+    <b>Reach up</b> — a lightning flash, from the footage we shot, answers.<br>
+    The real storm footage from the 2016 Kinect + vvvv installation by John Hanacek &amp; Nathan Danskey — now answering your body.
   </div>
   <div class="btns">
     <button id="enter-btn">Enter the storm</button>
@@ -147,7 +158,7 @@
   </div>
   <div id="hint">
     <div class="big">MOVE → THE STORM RISES</div>
-    <div><b>reach up</b> — call lightning to your hand</div>
+    <div><b>reach up</b> — a real flash answers</div>
     <div><b>both hands</b> — arc between them · <b>D</b> demo · <b>O</b> camera</div>
   </div>
   <div id="msg"></div>
