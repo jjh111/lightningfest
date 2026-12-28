@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LightningFest — an interactive storm of your own making</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sea-deep: #020a12;
+    --cyan: #7dd8f7;
+    --gold: #d4af37;
+    --dim: #35566b;
+    --text: #c9e4f2;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    background: var(--sea-deep);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    overflow: hidden;
+  }
+  #stage { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  video { display: none; }
+
+  /* intro overlay */
+  #intro {
+    position: fixed; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at 50% 35%, #071a2c 0%, #020a12 70%);
+    text-align: center; padding: 24px;
+    transition: opacity .8s ease, visibility .8s;
+  }
+  #intro.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
+  #intro h1 {
+    font-size: clamp(28px, 7vw, 76px); font-weight: 800;
+    letter-spacing: .18em; color: var(--cyan);
+    text-shadow: 0 0 24px rgba(125,216,247,.35);
+    text-transform: uppercase;
+  }
+  #intro h1 em { font-style: normal; color: var(--gold); }
+  #intro .sub {
+    margin-top: 14px; font-size: clamp(12px, 1.6vw, 16px);
+    color: var(--text); letter-spacing: .04em; font-weight: 300;
+  }
+  #intro .rule { width: 76px; height: 1px; background: var(--gold); margin: 30px auto; opacity: .7; }
+  #intro .how {
+    font-size: 12px; color: #7fa0b4; line-height: 1.9; max-width: 460px;
+  }
+  #intro .how b { color: var(--cyan); font-weight: 600; }
+  .btns { margin-top: 30px; display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  button {
+    font-family: inherit; font-size: 12px; letter-spacing: .12em; text-transform: uppercase;
+    padding: 13px 26px; border-radius: 3px; cursor: pointer; transition: all .2s;
+  }
+  #enter-btn {
+    background: transparent; color: var(--cyan); border: 1px solid var(--cyan);
+    box-shadow: 0 0 16px rgba(125,216,247,.25);
+  }
+  #enter-btn:hover { background: var(--cyan); color: var(--sea-deep); }
+  .ghost-btn {
+    background: transparent; color: var(--dim); border: 1px solid var(--dim);
+  }
+  .ghost-btn:hover { color: var(--text); border-color: var(--text); }
+  .tiny {
+    margin-top: 26px; font-size: 10px; color: var(--dim); letter-spacing: .06em; line-height: 1.7;
+  }
+  .tiny a { color: var(--dim); }
+
+  /* in-storm HUD */
+  #hud {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    opacity: 0; transition: opacity 1s;
+  }
+  #hud.on { opacity: 1; }
+  #wordmark {
+    position: absolute; top: 18px; left: 22px;
+    font-size: 12px; font-weight: 800; letter-spacing: .26em; color: var(--cyan);
+    text-transform: uppercase; text-shadow: 0 0 14px rgba(125,216,247,.4);
+  }
+  #wordmark span { color: var(--gold); }
+  #status {
+    position: absolute; bottom: 16px; left: 22px;
+    font-size: 10px; letter-spacing: .08em; color: #6f8ea2; display: flex; align-items: center; gap: 10px;
+  }
+  #preview {
+    width: 104px; height: 70px; object-fit: cover; border: 1px solid #23475e;
+    border-radius: 2px; background: #04121f; transform: scaleX(-1);
+    display: inline-block; vertical-align: middle; opacity: .75; pointer-events: auto;
+  }
+  #cam-toggle { pointer-events: auto; background: none; border: none; color: #6f8ea2; cursor: pointer;
+    font-family: inherit; font-size: 10px; letter-spacing: .08em; padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+  #cam-toggle:hover { color: var(--cyan); }
+  #hint {
+    position: absolute; bottom: 16px; right: 22px; font-size: 10px; letter-spacing: .06em;
+    color: #6f8ea2; text-align: right; line-height: 1.8;
+  }
+  #hint b { color: var(--cyan); font-weight: 400; }
+  #hint .big { font-size: 12px; color: var(--cyan); letter-spacing: .1em; }
+  #msg {
+    position: absolute; left: 50%; bottom: 14%; transform: translateX(-50%);
+    font-size: 13px; letter-spacing: .14em; color: var(--text); text-transform: uppercase;
+    text-align: center; opacity: 0; transition: opacity .6s; text-shadow: 0 0 18px rgba(2,10,18,.9);
+  }
+  #msg.show { opacity: .9; }
+  @media (max-width: 640px) {
+    #hint { display: none; }
+    #preview { width: 72px; height: 48px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<video id="cam" playsinline muted></video>
+<video id="footage" playsinline muted loop preload="auto">
+  <source src="assets/storm.webm" type="video/webm">
+  <source src="assets/storm.mp4" type="video/mp4">
+</video>
+
+<div id="intro">
+  <h1>Lightning<em>Fest</em></h1>
+  <div class="sub">an interactive storm of your own making</div>
+  <div class="rule"></div>
+  <div class="how">
+    Stand back so the camera can see you. <b>Move</b> — the rain and wind rise with you.
+    <b>Reach up</b> — the sky answers where your hands are.<br>
+    After the 2016 Kinect installation by John Hanacek &amp; Nathan Danskey — rebuilt for the web.
+  </div>
+  <div class="btns">
+    <button id="enter-btn">Enter the storm</button>
+    <button class="ghost-btn" id="file-btn">use a video instead</button>
+    <button class="ghost-btn" id="demo-btn">demo</button>
+  </div>
+  <div class="tiny">Webcam image never leaves your device — pose is tracked in-browser by MediaPipe.<br>
+    Original 2016 piece: <a href="https://vimeo.com/194577325" target="_blank" rel="noopener">vimeo.com/194577325</a></div>
+  <input id="file" type="file" accept="video/*" hidden>
+</div>
+
+<div id="hud">
+  <div id="wordmark">Lightning<span>Fest</span></div>
+  <div id="status">
+    <canvas id="preview" width="208" height="140"></canvas>
+    <span id="cam-state">camera off</span>
+    <button id="cam-toggle">turn camera off</button>
+  </div>
+  <div id="hint">
+    <div class="big">MOVE → THE STORM RISES</div>
+    <div><b>reach up</b> — call lightning to your hand</div>
+    <div><b>both hands</b> — arc between them · <b>D</b> demo · <b>O</b> camera</div>
+  </div>
+  <div id="msg"></div>
+</div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
